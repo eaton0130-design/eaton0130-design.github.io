@@ -2,7 +2,12 @@ name: Deploy Hugo site to Pages
 
 on:
   push:
-    branches: ["main"] # 當 main 分支有更新時觸發
+    branches: ["main"] # 當 main 分支有更新時觸發（維持原功能）
+  schedule:
+    # 使用 UTC 時間設定排程（台灣時間為 UTC+8）
+    # 下面設定為每天 UTC 00:00 執行，也就是「台灣時間每天早上 08:00」
+    - cron: '0 0 * * *'
+  workflow_dispatch: # 額外加上這個，讓你在網頁版 Actions 頁面也能隨時手動按按鈕觸發
 
 permissions:
   contents: read
@@ -12,22 +17,24 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Taipei # 強制將雲端虛擬機的系統時區設為台北時間，避免時差導致文章提早或延後發布
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: recursive # 如果主題是 submodule 則需此項
+          submodules: recursive
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: 'latest'
-          extended: true # 若主題需要 SCSS 處理則需開啟
+          extended: true
       - name: Build with Hugo
-        run: hugo --minify
+        run: hugo --minify # Hugo 預設不會建置未來日期的文章，時間一到重新跑這行就會自動出現
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public # Hugo 預設輸出的資料夾
+          path: ./public
 
   deploy:
     environment:
